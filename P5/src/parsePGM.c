@@ -73,6 +73,8 @@ int parse_pgm_header(const char * path, int *width, int *height, int *maxval)
 
     if (!width || !height || !maxval)
         return -1;
+    if (fd < 0)
+        return -1;
 
     /* Magic number */
     if (read_nonspace(fd, &c1, &bytes) < 0)
@@ -90,8 +92,11 @@ int parse_pgm_header(const char * path, int *width, int *height, int *maxval)
 
     /* Validation */
     if (*width <= 0 || *height <= 0 ||
-        *maxval <= 0 || *maxval > 65535)
+        *maxval <= 0 || *maxval > 65535) {
+        close(fd);
         return -1;
+    }
 
+    close(fd);
     return bytes;
 }

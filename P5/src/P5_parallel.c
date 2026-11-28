@@ -17,6 +17,7 @@ int in = 0;
 int out = 0;
 int count = 0;
 int active_producers = 0;
+int producers_finished = 0;
 
 unsigned long global_hist[HIST_SIZE] = {0};
 
@@ -58,6 +59,7 @@ void *producer(void *arg) {
     pthread_mutex_lock(&buf_mutex);
     active_producers--;
     if (active_producers == 0) {
+        producers_finished = 1;
         pthread_cond_broadcast(&not_empty);
     }
     pthread_mutex_unlock(&buf_mutex);
@@ -72,11 +74,11 @@ void *consumer(void *arg) {
     while (1) {
         // agafem un bloc del buffer si n'hi ha
         pthread_mutex_lock(&buf_mutex);
-        while (count == 0 && active_producers > 0) {
+        while (count == 0 && !producers_finished) {
             pthread_cond_wait(&not_empty, &buf_mutex);
         }
         // si el buffer es buit i ja no queden productors acabem
-        if (count == 0 && active_producers == 0) {
+        if (count == 0 && producers_finished) {
             pthread_mutex_unlock(&buf_mutex);
             break;
         }
@@ -111,6 +113,7 @@ int main(int argc, char *argv[]) {
     int n_prod = atoi(argv[3]);
     int n_cons = atoi(argv[4]);
     buffer_size = atoi(argv[5]);
+    if (n_prod <= 0 || n_cons <= 0 || buffer_size <= 0) return 1;
 
     // llegim capcalera i ens saltem els primers bytes per anar directe als pixels
     int width, height, maxval;
@@ -118,14 +121,17 @@ int main(int argc, char *argv[]) {
     if (header < 0) return 1;
 
     img_file = fopen(argv[1], "rb");
+    if (!img_file) return 1;
     fseek(img_file, header, SEEK_SET);
 
     // reservem memoria pel buffer circular
     active_producers = n_prod;
     buffer = malloc(buffer_size * sizeof(unsigned char *));
     sizes = malloc(buffer_size * sizeof(int));
+    if (!buffer || !sizes) return 1;
     for (int i = 0; i < buffer_size; i++) {
         buffer[i] = malloc(BLOCK_SIZE);
+        if (!buffer[i]) return 1;
     }
 
     // creem productors i consumidors
