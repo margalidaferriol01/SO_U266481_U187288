@@ -1,2 +1,5 @@
 ------- AI DISCLAIMER -------
+Hem fet servir Claude durant la pràctica 5 per resoldre alguns dubtes sobre el codi.
+També li hem preguntat sobre alguns missatges d’error que ens sortien mentre desenvolupàvem el programa, per entendre què podien significar i què podia estar fallant.
 
+En general, l’hem utilitzat com a suport per entendre millor alguns aspectes de la pràctica.
