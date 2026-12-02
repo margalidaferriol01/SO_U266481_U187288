@@ -55,13 +55,16 @@
  * ==================================================================== */
 uint32_t get_data_block(const struct inode *ino, uint32_t n)
 {
+    // Si és un bloc directe, el número ja és dins l'inode.
     if (n < NDIRECT)
         return ino->direct[n];
 
+    // Els blocs indirectes comencen just després dels directes.
     n -= NDIRECT;
     if (n >= NINDIRECT || ino->indirect == 0)
         return 0;
 
+    // Llegim la taula indirecta i miram quin bloc toca.
     uint32_t ptr[NINDIRECT];
     disk_read_block(ino->indirect, ptr);
     return ptr[n];
@@ -110,6 +113,7 @@ uint32_t get_data_block(const struct inode *ino, uint32_t n)
  * ==================================================================== */
 int fs_read(uint32_t inum, uint32_t off, void *buf, uint32_t len)
 {
+    // comprovam que l'inode existeixi i que no sigui lliure
     if (inum == 0 || inum >= sb.ninodes)
         return -1;
 
@@ -117,6 +121,8 @@ int fs_read(uint32_t inum, uint32_t off, void *buf, uint32_t len)
     inode_read(inum, &ino);
     if (ino.type == T_FREE)
         return -1;
+
+    // no llegim més enllà del final del fitxer 
     if (off >= ino.size)
         return 0;
     if (len > ino.size - off)
@@ -125,6 +131,7 @@ int fs_read(uint32_t inum, uint32_t off, void *buf, uint32_t len)
     uint32_t done = 0;
     uint8_t block[BLOCK_SIZE];
     while (done < len) {
+        // calculam quin bloc hem de llegir i quina part mos interessa 
         uint32_t pos = off + done;
         uint32_t n = pos / BLOCK_SIZE;
         uint32_t boff = pos % BLOCK_SIZE;
@@ -134,9 +141,11 @@ int fs_read(uint32_t inum, uint32_t off, void *buf, uint32_t len)
 
         uint32_t b = get_data_block(&ino, n);
         if (b == 0) {
+            // si el bloc no està assignat, el llegim com si fossin zeros
             memset((uint8_t *)buf + done, 0, chunk);
         } 
         else {
+            // copiam només el tros que toca del bloc al buffer de sortida
             disk_read_block(b, block);
             memcpy((uint8_t *)buf + done, block + boff, chunk);
         }
@@ -180,15 +189,18 @@ int fs_read(uint32_t inum, uint32_t off, void *buf, uint32_t len)
 uint32_t get_or_alloc_data_block(struct inode *ino, uint32_t n)
 {
     if (n < NDIRECT) {
+        // si encara no hi ha bloc directe, n'agafam un de lliure
         if (ino->direct[n] == 0)
             ino->direct[n] = block_alloc();
         return ino->direct[n];
     }
 
+    // miram si el bloc demanat es pot guardar dins la taula indirecta
     n -= NDIRECT;
     if (n >= NINDIRECT)
         return 0;
 
+    // si encara no tenim taula indirecta, l'hem de crear primer
     if (ino->indirect == 0) {
         ino->indirect = block_alloc();
         if (ino->indirect == 0)
@@ -198,9 +210,11 @@ uint32_t get_or_alloc_data_block(struct inode *ino, uint32_t n)
     uint32_t ptr[NINDIRECT];
     disk_read_block(ino->indirect, ptr);
     if (ptr[n] == 0) {
+        // reservam el bloc de dades i deixam apuntada la seva posició
         ptr[n] = block_alloc();
         if (ptr[n] == 0)
             return 0;
+        // guardam els canvis de la taula indirecta al disc
         disk_write_block(ino->indirect, ptr);
     }
     return ptr[n];
@@ -237,6 +251,7 @@ uint32_t get_or_alloc_data_block(struct inode *ino, uint32_t n)
  * ==================================================================== */
 int fs_write(uint32_t inum, uint32_t off, const void *buf, uint32_t len)
 {
+    // comprovam que l'inode sigui vàlid i que la mida no passi del màxim
     if (inum == 0 || inum >= sb.ninodes)
         return -1;
 
@@ -252,6 +267,7 @@ int fs_write(uint32_t inum, uint32_t off, const void *buf, uint32_t len)
     uint32_t done = 0;
     uint8_t block[BLOCK_SIZE];
     while (done < len) {
+        // calculam el bloc i el tros que hem d'escriure en aquesta volta
         uint32_t pos = off + done;
         uint32_t n = pos / BLOCK_SIZE;
         uint32_t boff = pos % BLOCK_SIZE;
@@ -263,6 +279,7 @@ int fs_write(uint32_t inum, uint32_t off, const void *buf, uint32_t len)
         if (b == 0)
             break;
 
+        // si no omplim tot el bloc, primer el llegim per no llevar dades
         if (chunk < BLOCK_SIZE)
             disk_read_block(b, block);
         memcpy(block + boff, (const uint8_t *)buf + done, chunk);
@@ -270,8 +287,10 @@ int fs_write(uint32_t inum, uint32_t off, const void *buf, uint32_t len)
         done += chunk;
     }
 
+    // actualitzam la mida només si hem escrit més enllà de l'antiga mida
     if (off + done > ino.size)
         ino.size = off + done;
+    // deixam guardats al disc la mida i els blocs nous de l'inode
     inode_write(inum, &ino);
     return done == 0 ? -1 : (int)done;
 }

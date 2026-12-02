@@ -1,0 +1,5 @@
+# Write into an existing indirect block, extending the file
+disk base.img
+write 5 55000 data1.bin 9000
+read 5 54000 11000 10000 read1.bin
+image expected.img

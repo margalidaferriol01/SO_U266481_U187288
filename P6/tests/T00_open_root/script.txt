@@ -1,0 +1,10 @@
+# Given code works: fs_open on files of the root directory
+disk base.img
+open small.txt 3
+open /big.bin 5
+open exact.bin 6
+open nothere.txt -1
+open / 2
+open . 2
+open .. 2
+image unchanged

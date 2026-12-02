@@ -1,0 +1,10 @@
+# Reads that hit or start past the end of file
+disk base.img
+read 4 19000 5000 1000 read1.bin
+read 3 0 4096 1000 read2.bin
+read 4 20000 10 0 -
+read 4 25000 10 0 -
+read 0 0 10 -1 -
+read 1 0 10 -1 -
+read 30 0 10 -1 -
+image unchanged

@@ -1,0 +1,6 @@
+# Read spanning several blocks, unaligned start and end
+disk base.img
+read 4 3000 10000 10000 read1.bin
+read 4 0 20000 20000 read2.bin
+read 6 4000 200 200 read3.bin
+image unchanged

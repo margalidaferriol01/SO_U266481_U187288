@@ -1,0 +1,7 @@
+# Read through the indirect block (and across direct->indirect)
+disk base.img
+read 5 50000 6000 6000 read1.bin
+read 5 45000 10000 10000 read2.bin
+read 5 0 60000 60000 read3.bin
+read 5 59000 5000 1000 read4.bin
+image unchanged

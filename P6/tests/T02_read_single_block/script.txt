@@ -1,0 +1,6 @@
+# Read inside one block, knowing the inode number
+disk base.img
+read 3 0 64 64 read1.bin
+read 3 100 500 500 read2.bin
+read 4 4096 4096 4096 read3.bin
+image unchanged

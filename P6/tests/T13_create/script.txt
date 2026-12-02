@@ -1,0 +1,12 @@
+# Create files in the root, write and read them back
+disk base.img
+create new.txt 7
+create small.txt -1
+create . -1
+open new.txt 7
+write 7 0 data1.bin 5000
+read 7 0 6000 5000 read1.bin
+create second.txt 8
+open second.txt 8
+read 8 0 10 0 -
+image expected.img

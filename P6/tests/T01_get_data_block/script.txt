@@ -1,0 +1,17 @@
+# Step 1: direct and indirect block lookup
+disk base.img
+bmap 3 0 41
+bmap 3 1 0
+bmap 4 0 78
+bmap 4 1 115
+bmap 4 4 102
+bmap 4 5 0
+bmap 5 0 15
+bmap 5 11 50
+bmap 5 12 124
+bmap 5 13 37
+bmap 5 14 74
+bmap 5 15 0
+bmap 6 12 0
+bmap 5 1036 0
+image unchanged

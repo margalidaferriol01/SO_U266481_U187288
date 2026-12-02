@@ -1,0 +1,4 @@
+# Overwrite a range spanning several existing blocks
+disk base.img
+write 4 2000 data1.bin 10000
+image expected.img

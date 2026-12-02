@@ -1,0 +1,5 @@
+# Overwrite part of a block: the rest of the block must survive
+disk base.img
+write 3 200 data1.bin 300
+read 3 0 1000 1000 read1.bin
+image expected.img

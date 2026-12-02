@@ -1,0 +1,5 @@
+# Overwrite exactly one existing, full block
+disk base.img
+write 6 4096 data1.bin 4096
+read 6 0 8192 8192 read1.bin
+image expected.img

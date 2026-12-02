@@ -1,0 +1,5 @@
+# Write starting beyond end of file (gap left uninitialised)
+disk base.img
+write 6 20000 data1.bin 100
+read 6 20000 200 100 read1.bin
+image expected.img

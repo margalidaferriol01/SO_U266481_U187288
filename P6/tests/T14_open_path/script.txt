@@ -1,0 +1,18 @@
+# Step 7: open files that are not in the root directory
+disk path.img
+open /docs/notes.txt 8
+open docs/notes.txt 8
+open /docs/sub/deep.txt 10
+open /docs/nothere -1
+open /small.txt/x -1
+open /docs 7
+open /small.txt 3
+open /docs/../small.txt 3
+open /docs/sub/.. 7
+open /docs/sub/../../docs/./notes.txt 8
+open /.. 2
+open //docs//notes.txt 8
+open /docs/ 7
+open /docs/this_name_is_much_too_long_for_a_dirent -1
+read 10 4000 2000 1000 read1.bin
+image unchanged
