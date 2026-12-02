@@ -307,9 +307,51 @@ int fs_write(uint32_t inum, uint32_t off, const void *buf, uint32_t len)
  * ==================================================================== */
 int fs_create(const char *name)
 {
-    /* TODO */
-    (void)name;
-    return -1;
+    // comprovem que el nom sigui valid
+    if (strlen(name) == 0) {
+        return -1;
+    }
+    if (strlen(name) >= NAME_LEN) {
+        return -1;
+    }
+    for (int k = 0; name[k] != '\0'; k++) {
+        if (name[k] == '/') {
+            return -1;
+        }
+    }
+    // si ja existeix un fitxer amb aquest nom, error
+    if (dir_lookup(ROOT_INUM, name) != -1) {
+        return -1;
+    }
+
+    // busquem el primer inode lliure
+    int lliure = -1;
+    for (uint32_t i = 1; i < sb.ninodes; i++) {
+        if (ibitmap_get(i) == 0) {
+            lliure = i;
+            break;
+        }
+    }
+    if (lliure == -1) {
+        return -1;
+    }
+
+    // el marquem com a ocupat al bitmap
+    ibitmap_set(lliure, 1);
+
+    // preparem l'inode nou i el guardem al disc
+    struct inode nou;
+    memset(&nou, 0, sizeof(nou));
+    nou.type = T_FILE;
+    nou.nlink = 1;
+    inode_write(lliure, &nou);
+
+    // afegim el nom al directori arrel
+    if (dir_add_entry(ROOT_INUM, name, lliure) == -1) {
+        return -1;
+    }
+
+    return lliure;
 }
 
 /* ====================================================================
@@ -347,9 +389,38 @@ int fs_create(const char *name)
  * ==================================================================== */
 int fs_open(const char *path)
 {
-    /* GIVEN: root directory only.  Replace it (Step 6). */
-    if (*path == '/') path++;
-    if (*path == '\0') return ROOT_INUM;
-    if (strchr(path, '/') != NULL) return -1;   /* not supported (yet!) */
-    return dir_lookup(ROOT_INUM, path);
+    int inum = ROOT_INUM; // comencem a l'arrel
+    char nom[NAME_LEN];
+    int i = 0;
+
+    while (path[i] != '\0') {
+        // saltem les barres
+        while (path[i] == '/') {
+            i++;
+        }
+        // si ja hem arribat al final, parem
+        if (path[i] == '\0') {
+            break;
+        }
+
+        // copiem el nom fins a la seguent barra
+        int j = 0;
+        while (path[i] != '/' && path[i] != '\0') {
+            if (j >= NAME_LEN - 1) {
+                return -1; // nom massa llarg
+            }
+            nom[j] = path[i];
+            j++;
+            i++;
+        }
+        nom[j] = '\0';
+
+        // busquem el nom dins del directori actual
+        inum = dir_lookup(inum, nom);
+        if (inum == -1) {
+            return -1; // no existeix
+        }
+    }
+
+    return inum;
 }
