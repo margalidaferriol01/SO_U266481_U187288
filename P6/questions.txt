@@ -1,5 +1,14 @@
-Pregunta 1
-Pregunta 2 
-Pregunta 3 
-Pregunta 4
-Pregunta 5
+PREGUNTA 1
+Quina és la mida màxima d’un fitxer? Quin bloc del fitxer conté el byte 50000 i a quin offset?
+
+PREGUNTA 2
+Quantes crides a disk_read_block fa fs_read(5, 50000, buf, 100) sobre big.bin, comptant l’inode? Com podria reduir-les el sistema operatiu?
+
+PREGUNTA 3
+Quins blocs canvien al disc quan s’escriu un byte a l’offset 49152 de medium.bin, i per què?
+
+PREGUNTA 4
+Explica pas a pas què fa fs_read(10, 4000, buf, 200) sobre la imatge de disc tests/path.img (/docs/sub/deep.txt, 5000 bytes): quins blocs llegeix, quants bytes copia de cadascun i què retorna.
+
+PREGUNTA 5
+Quants blocs de dades, incloent-hi el bloc indirecte, utilitza big.bin (60000 bytes) al disc? Respon amb un únic número i en una sola frase.
