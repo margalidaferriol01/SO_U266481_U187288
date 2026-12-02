@@ -1,14 +1,37 @@
 PREGUNTA 1
 Quina és la mida màxima d’un fitxer? Quin bloc del fitxer conté el byte 50000 i a quin offset?
 
+Resposta:
+Hi ha 12 blocs directes i un bloc indirecte que pot contenir 1024 punters a blocs de dades. Cada bloc té 4096 bytes.
+Per tant, la mida màxima és (12 + 1024) * 4096 = 4.243.456 bytes.
+El byte 50000 és al bloc de fitxer 12, comptant des de zero (el 13è si comptam des d’1), a l’offset 848, perquè 50000 = 12 * 4096 + 848.
+
+
 PREGUNTA 2
 Quantes crides a disk_read_block fa fs_read(5, 50000, buf, 100) sobre big.bin, comptant l’inode? Com podria reduir-les el sistema operatiu?
+
+Resposta:
+Sense memòria cau, fa 3 crides a disk_read_block: una per llegir l’inode, una per llegir el bloc indirecte i una per llegir el bloc de dades.
+Els 100 bytes comencen a l’offset 848 i caben dins el mateix bloc.
+Una memòria cau de blocs podria evitar lectures físiques repetides. Si es consulta abans de cridar disk_read_block, també podria reduir el nombre de crides; si està integrada dins aquesta funció, les crides es mantenen però algunes no necessiten accedir al disc.
+
 
 PREGUNTA 3
 Quins blocs canvien al disc quan s’escriu un byte a l’offset 49152 de medium.bin, i per què?
 
+Resposta:
+Com que 49152 = 12 * 4096, s’escriu al bloc lògic 12, que encara no està assignat a medium.bin. 
+A la imatge base, s’assignen el bloc indirecte 5 i el bloc de dades 6, que són els primers blocs lliures. 
+També canvien el bloc del bitmap de dades 2, per marcar-los com ocupats, i el bloc d’inodes 3, per guardar el nou punter indirecte i la mida actualitzada. 
+Així, canvien els blocs físics 2, 3, 5 i 6: el 5 apunta al 6, i el byte s’escriu al 6.
+
 PREGUNTA 4
 Explica pas a pas què fa fs_read(10, 4000, buf, 200) sobre la imatge de disc tests/path.img (/docs/sub/deep.txt, 5000 bytes): quins blocs llegeix, quants bytes copia de cadascun i què retorna.
 
+Resposta:
+
+
 PREGUNTA 5
 Quants blocs de dades, incloent-hi el bloc indirecte, utilitza big.bin (60000 bytes) al disc? Respon amb un únic número i en una sola frase.
+
+Resposta:
