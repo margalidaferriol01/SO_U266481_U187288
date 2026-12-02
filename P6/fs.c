@@ -55,9 +55,16 @@
  * ==================================================================== */
 uint32_t get_data_block(const struct inode *ino, uint32_t n)
 {
-    /* TODO */
-    (void)ino; (void)n;
-    return 0;
+    if (n < NDIRECT)
+        return ino->direct[n];
+
+    n -= NDIRECT;
+    if (n >= NINDIRECT || ino->indirect == 0)
+        return 0;
+
+    uint32_t ptr[NINDIRECT];
+    disk_read_block(ino->indirect, ptr);
+    return ptr[n];
 }
 
 /* ====================================================================
@@ -103,9 +110,40 @@ uint32_t get_data_block(const struct inode *ino, uint32_t n)
  * ==================================================================== */
 int fs_read(uint32_t inum, uint32_t off, void *buf, uint32_t len)
 {
-    /* TODO */
-    (void)inum; (void)off; (void)buf; (void)len;
-    return -1;
+    if (inum == 0 || inum >= sb.ninodes)
+        return -1;
+
+    struct inode ino;
+    inode_read(inum, &ino);
+    if (ino.type == T_FREE)
+        return -1;
+    if (off >= ino.size)
+        return 0;
+    if (len > ino.size - off)
+        len = ino.size - off;
+
+    uint32_t done = 0;
+    uint8_t block[BLOCK_SIZE];
+    while (done < len) {
+        uint32_t pos = off + done;
+        uint32_t n = pos / BLOCK_SIZE;
+        uint32_t boff = pos % BLOCK_SIZE;
+        uint32_t chunk = BLOCK_SIZE - boff;
+        if (chunk > len - done)
+            chunk = len - done;
+
+        uint32_t b = get_data_block(&ino, n);
+        if (b == 0) {
+            memset((uint8_t *)buf + done, 0, chunk);
+        } 
+        else {
+            disk_read_block(b, block);
+            memcpy((uint8_t *)buf + done, block + boff, chunk);
+        }
+        done += chunk;
+    }
+
+    return (int)done;
 }
 
 /* ====================================================================
@@ -141,9 +179,31 @@ int fs_read(uint32_t inum, uint32_t off, void *buf, uint32_t len)
  * ==================================================================== */
 uint32_t get_or_alloc_data_block(struct inode *ino, uint32_t n)
 {
-    /* TODO */
-    (void)ino; (void)n;
-    return 0;
+    if (n < NDIRECT) {
+        if (ino->direct[n] == 0)
+            ino->direct[n] = block_alloc();
+        return ino->direct[n];
+    }
+
+    n -= NDIRECT;
+    if (n >= NINDIRECT)
+        return 0;
+
+    if (ino->indirect == 0) {
+        ino->indirect = block_alloc();
+        if (ino->indirect == 0)
+            return 0;
+    }
+
+    uint32_t ptr[NINDIRECT];
+    disk_read_block(ino->indirect, ptr);
+    if (ptr[n] == 0) {
+        ptr[n] = block_alloc();
+        if (ptr[n] == 0)
+            return 0;
+        disk_write_block(ino->indirect, ptr);
+    }
+    return ptr[n];
 }
 
 /* ====================================================================
@@ -177,9 +237,43 @@ uint32_t get_or_alloc_data_block(struct inode *ino, uint32_t n)
  * ==================================================================== */
 int fs_write(uint32_t inum, uint32_t off, const void *buf, uint32_t len)
 {
-    /* TODO */
-    (void)inum; (void)off; (void)buf; (void)len;
-    return -1;
+    if (inum == 0 || inum >= sb.ninodes)
+        return -1;
+
+    struct inode ino;
+    inode_read(inum, &ino);
+    if (ino.type == T_FREE)
+        return -1;
+    if (len == 0)
+        return 0;
+    if (off > MAX_FILE_SIZE || len > MAX_FILE_SIZE - off)
+        return -1;
+
+    uint32_t done = 0;
+    uint8_t block[BLOCK_SIZE];
+    while (done < len) {
+        uint32_t pos = off + done;
+        uint32_t n = pos / BLOCK_SIZE;
+        uint32_t boff = pos % BLOCK_SIZE;
+        uint32_t chunk = BLOCK_SIZE - boff;
+        if (chunk > len - done)
+            chunk = len - done;
+
+        uint32_t b = get_or_alloc_data_block(&ino, n);
+        if (b == 0)
+            break;
+
+        if (chunk < BLOCK_SIZE)
+            disk_read_block(b, block);
+        memcpy(block + boff, (const uint8_t *)buf + done, chunk);
+        disk_write_block(b, block);
+        done += chunk;
+    }
+
+    if (off + done > ino.size)
+        ino.size = off + done;
+    inode_write(inum, &ino);
+    return done == 0 ? -1 : (int)done;
 }
 
 /* ====================================================================
