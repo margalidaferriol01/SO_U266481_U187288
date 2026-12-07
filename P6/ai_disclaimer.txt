@@ -1,0 +1,16 @@
+------- AI STATEMENT -------
+Hem fet servir Claude durant la pràctica 6 com a suport per entendre conceptes, interpretar errors i revisar el nostre raonament.
+
+Conceptes de sistemes de fitxers:
+   - La diferència entre bloc lògic del fitxer i bloc físic del disc, i per què no es pot calcular direct[0] + n (els blocs no són contigus).
+   - Com funciona el bloc indirecte i per què s'ha de tornar a escriure al disc quan s'hi afegeix un punter.
+   - El patró read-modify-write: per què, quan escrivíem un tros parcial d'un bloc, primer s'havia de llegir el bloc sencer per no perdre la resta de dades.
+   - La diferència entre la còpia de l'inode a memòria i l'inode al disc (inode_read/inode_write), i per què cal fer inode_write al final de fs_write.
+   - Què és un "forat" (hole) en un fitxer i per què es llegeix com a zeros.
+   - Per què importa l'ordre d'assignació (bloc indirecte abans que el bloc de dades, inode lliure més baix) perquè la imatge final coincideixi amb l'esperada.
+
+Interpretació dels tests:
+   - Ens va ajudar a llegir els missatges de diagnòstic de runtests (per exemple, "data block ... differs", "direct[k] expected X, got 0" o la referència a 0xEEEEEEEE) per entendre quin concepte havíem aplicat malament i on havíem de mirar el nostre codi.
+
+Preguntes de teoria:
+   - Vam fer servir la IA per comprovar els càlculs (mida màxima del fitxer, bloc i offset del byte 50000) i per contrastar el nostre raonament sobre el nombre de lectures a disc i com una memòria cau de blocs les podria reduir.

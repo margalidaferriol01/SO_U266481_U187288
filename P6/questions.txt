@@ -29,9 +29,12 @@ PREGUNTA 4
 Explica pas a pas què fa fs_read(10, 4000, buf, 200) sobre la imatge de disc tests/path.img (/docs/sub/deep.txt, 5000 bytes): quins blocs llegeix, quants bytes copia de cadascun i què retorna.
 
 Resposta:
-
+Primer, fs_read llegeix l'inode 10, que és el de deep.txt, i mira la mida del fitxer (5000 bytes). Com que 4000 + 200 = 4200 és menor que 5000, es poden llegir els 200 bytes sense retallar.
+L'offset 4000 cau al bloc lògic 0, així que llegeix el bloc apuntat per direct[0] i en copia 4096 − 4000 = 96 bytes. Els 104 bytes que falten són al principi del bloc lògic 1, així que llegeix el bloc de direct[1] i en copia 104.
+No cal llegir cap bloc indirecte perquè els dos blocs són directes. En total fa 3 lectures (inode + 2 blocs de dades) i retorna 200.
 
 PREGUNTA 5
 Quants blocs de dades, incloent-hi el bloc indirecte, utilitza big.bin (60000 bytes) al disc? Respon amb un únic número i en una sola frase.
 
 Resposta:
+big.bin utilitza 16 blocs: 15 de dades (60000 / 4096 = 14,6) més 1 bloc indirecte, perquè passa dels 12 blocs directes.
